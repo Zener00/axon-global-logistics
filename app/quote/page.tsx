@@ -2,7 +2,74 @@
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 export default function Quote(){const [busy,setBusy]=useState(false);const [msg,setMsg]=useState("");const [err,setErr]=useState(false);
-async function submit(e:React.FormEvent<HTMLFormElement>){e.preventDefault();const form=e.currentTarget;setBusy(true);setMsg("");setErr(false);const f=new FormData(e.currentTarget);const payload={name:f.get("name"),company:f.get("company"),email:f.get("email"),phone:f.get("phone"),service:f.get("service"),origin:f.get("origin"),destination:f.get("destination"),cargo_description:f.get("cargo"),weight_kg:f.get("weight")?Number(f.get("weight")):null,volume_cbm:f.get("volume")?Number(f.get("volume")):null,notes:f.get("notes")};const sb=createClient();const {data:{user}}=await sb.auth.getUser();const {error}=await sb.from("quote_requests").insert({...payload,customer_id:user?.id||null});setBusy(false);if(error){setErr(true);setMsg("We could not submit your enquiry. Please check your Supabase setup or contact us by WhatsApp/email.");}else{setMsg("Thank you. Your quotation request has been received. Our team will contact you.");form.reset();}}
+async function submit(e: React.FormEvent<HTMLFormElement>) {
+  e.preventDefault();
+
+  const form = e.currentTarget;
+
+  setBusy(true);
+  setMsg("");
+  setErr(false);
+
+  try {
+    const f = new FormData(form);
+
+    const payload = {
+      name: f.get("name"),
+      company: f.get("company"),
+      email: f.get("email"),
+      phone: f.get("phone"),
+      service: f.get("service"),
+      origin: f.get("origin"),
+      destination: f.get("destination"),
+      cargo_description: f.get("cargo"),
+      weight_kg: f.get("weight")
+        ? Number(f.get("weight"))
+        : null,
+      volume_cbm: f.get("volume")
+        ? Number(f.get("volume"))
+        : null,
+      notes: f.get("notes"),
+    };
+
+    const sb = createClient();
+
+    const { data: { user }, error: authError } =
+      await sb.auth.getUser();
+
+    if (authError) {
+      throw authError;
+    }
+
+    const { error } = await sb
+      .from("quote_requests")
+      .insert({
+        ...payload,
+        customer_id: user?.id || null,
+      });
+
+    if (error) {
+      throw error;
+    }
+
+    setMsg(
+      "Thank you. Your quotation request has been received. Our team will contact you."
+    );
+
+    form.reset();
+
+  } catch (error) {
+    console.error("Quotation submission error:", error);
+
+    setErr(true);
+    setMsg(
+      "We could not submit your enquiry. Please try again or contact us through WhatsApp."
+    );
+
+  } finally {
+    setBusy(false);
+  }
+}
 return <><section className="page-hero"><div className="container"><div className="eyebrow">Start a shipment</div><h1>Request a freight quote</h1><p>Provide your shipment details. We will review the requirements and respond.</p></div></section><form className="form-card" onSubmit={submit}><h2 className="text-2xl font-bold mb-2" style={{color:"var(--navy)"}}>Shipment details</h2><p className="muted text-sm mb-6">Fields marked * are required.</p>{msg&&<div className={`notice ${err?"error":""}`}>{msg}</div>}<div className="form-grid">
 <div className="field"><label>Full name *</label><input name="name" required maxLength={100}/></div><div className="field"><label>Company</label><input name="company" maxLength={150}/></div>
 <div className="field"><label>Email *</label><input name="email" type="email" required/></div><div className="field"><label>Phone / WhatsApp *</label><input name="phone" required/></div>
